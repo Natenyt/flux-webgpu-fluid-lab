@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#071316" />
+    <meta
+      name="description"
+      content="A WebGPU fluid simulation with up to five million particles, virtual 32K detail, vorticity and procedural foam."
+    />
+    <title>Flux — GPU Fluid Laboratory</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <canvas id="fluid-canvas" aria-label="Interactive real-time fluid simulation"></canvas>
+
+      <div class="noise" aria-hidden="true"></div>
+      <div class="edge-shade" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Flux fluid laboratory">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 2.7c4.4 5.7 9.6 10.6 9.6 17.2A9.6 9.6 0 1 1 6.4 20C6.4 13.4 11.6 8.4 16 2.7Z" />
+            <path d="M12.1 22.1c.8 2.1 2.4 3.2 4.9 3.2 2.1 0 3.8-.9 4.8-2.8" />
+          </svg>
+          <span>FLUX</span>
+          <small>GPU LAB</small>
+        </a>
+
+        <div class="live-status" role="status">
+          <span class="live-dot"></span>
+          <span id="status-label">INITIALIZING GPU</span>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-button" id="sound-button" type="button" aria-label="Toggle ambient sound" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5.1a4 4 0 0 1 0 5.8M19 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+          </button>
+          <button class="icon-button" id="fullscreen-button" type="button" aria-label="Enter fullscreen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="hero-copy" aria-labelledby="page-title">
+        <p class="eyebrow"><span></span> REAL-TIME NAVIER–STOKES</p>
+        <h1 id="page-title">MAKE<br /><em>WAVES.</em></h1>
+        <p class="intro">A liquid playground running entirely on your GPU. Drag through the field and feel every current respond.</p>
+        <div class="gesture-hint">
+          <span class="mouse-icon" aria-hidden="true"><i></i></span>
+          <span><b>CLICK + DRAG</b> TO DISTURB THE FLOW</span>
+        </div>
+      </section>
+
+      <aside class="telemetry" aria-label="Live simulation telemetry">
+        <div class="telemetry-heading">
+          <span>SIMULATION DATA</span>
+          <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <dl>
+          <div><dt>FRAME RATE</dt><dd><strong id="fps-value">60</strong><small> FPS</small></dd></div>
+          <div><dt>PARTICLES</dt><dd><strong id="particle-value">300,000</strong></dd></div>
+          <div><dt>GRID</dt><dd><strong id="grid-value">256²</strong></dd></div>
+          <div><dt>PRESSURE</dt><dd><strong id="pressure-value">18</strong><small> ITER</small></dd></div>
+        </dl>
+        <div class="gpu-readout"><span>GPU</span><b id="gpu-value">WEBGPU</b></div>
+      </aside>
+
+      <section class="control-dock" aria-label="Simulation controls">
+        <div class="dock-actions">
+          <button class="round-button is-active" id="pause-button" type="button" aria-label="Pause simulation" aria-pressed="false">
+            <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12" /></svg>
+            <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z" /></svg>
+          </button>
+          <button class="round-button" id="reset-button" type="button" aria-label="Reset simulation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8v-5m0 0h-5m5 0-4 4a7 7 0 1 0 2 7" /></svg>
+          </button>
+        </div>
+
+        <div class="divider" aria-hidden="true"></div>
+
+        <label class="range-control">
+          <span><b>FORCE</b><output id="force-output">72%</output></span>
+          <input id="force-control" type="range" min="10" max="100" value="72" />
+        </label>
+        <label class="range-control">
+          <span><b>VORTICITY</b><output id="vorticity-output">64%</output></span>
+          <input id="vorticity-control" type="range" min="0" max="100" value="64" />
+        </label>
+        <label class="range-control">
+          <span><b>FOAM</b><output id="foam-output">78%</output></span>
+          <input id="foam-control" type="range" min="0" max="100" value="78" />
+        </label>
+        <label class="range-control quality-control">
+          <span><b>QUALITY</b><output id="quality-output">HIGH</output></span>
+          <input id="quality-control" type="range" min="0" max="9" step="1" value="2" aria-label="Simulation quality" />
+        </label>
+
+        <div class="divider" aria-hidden="true"></div>
+
+        <div class="palette-control" role="group" aria-label="Fluid palette">
+          <span>FLUID</span>
+          <div>
+            <button class="swatch swatch-cyan is-selected" type="button" data-palette="cyan" aria-label="Abyss palette" aria-pressed="true"></button>
+            <button class="swatch swatch-violet" type="button" data-palette="violet" aria-label="Ultraviolet palette" aria-pressed="false"></button>
+            <button class="swatch swatch-ember" type="button" data-palette="ember" aria-label="Ember palette" aria-pressed="false"></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="quality-badge"><span></span><b>ADAPTIVE QUALITY</b><small id="quality-label">HIGH / 0.30M</small></div>
+
+      <div class="gpu-error" id="gpu-error" hidden>
+        <div>
+          <span>WEBGPU REQUIRED</span>
+          <h2>This simulation runs on WebGPU only.</h2>
+          <p>Use a WebGPU browser with hardware acceleration over HTTPS or localhost.</p>
+        </div>
+      </div>
+    </main>
+
+    <script src="webgpu.js"></script>
+  </body>
+</html>
